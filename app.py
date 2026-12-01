@@ -4,10 +4,8 @@ import time
 # 1. Page Configuration & Forced Premium UI Framework
 st.set_page_config(page_title="Used-Car Reality Check AI", page_icon="🏎️", layout="wide")
 
-# Custom Injector combining background settings directly into the root app elements
 st.markdown("""
     <style>
-    /* Global settings override to force a premium high-end matrix color code */
     [data-testid="stAppViewContainer"], [data-testid="stHeader"], .main {
         background: linear-gradient(135deg, #050716 0%, #0d153a 50%, #06091f 100%) !important;
         background-size: 400% 400% !important;
@@ -18,7 +16,6 @@ st.markdown("""
         50% { background-position: 100% 50%; }
         100% { background-position: 0% 50%; }
     }
-    /* Neon Glassmorphic Cards for Live Judges Presentation */
     div[data-testid="stMetric"] {
         background: rgba(15, 23, 42, 0.75) !important;
         border: 1px solid #3b82f6 !important;
@@ -36,15 +33,12 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-# Main Banner UI Layout
 st.markdown("<h1 style='text-align: center; color: #3b82f6; font-size: 42px; text-shadow: 0 0 20px #3b82f6;'>🏎️ AUTOMATED VEHICLE REALITY INSPECTOR</h1>", unsafe_allow_html=True)
 st.markdown("<p style='text-align: center; color: #94a3b8; font-size: 16px;'>Live Forensic Telemetry Analysis & Neural Valuation Architecture</p>", unsafe_allow_html=True)
 st.divider()
 
-# 2. Structural Partition Layout
 tab1, tab2 = st.tabs(["📊 Live Core Appraisal & Analytics", "🧠 ML Training Pipeline Core"])
 
-# Indian Comprehensive Database
 indian_car_db = {
     "Maruti Suzuki": {
         "models": ["Swift", "Baleno", "Brezza", "Ertiga"],
@@ -128,7 +122,6 @@ indian_car_db = {
 
 with tab1:
     col_input, col_display = st.columns([1, 1.4], gap="medium")
-    
     with col_input:
         st.markdown("### 🛠️ Telemetry Spec Configurations")
         brand = st.selectbox("Select Car Brand", list(indian_car_db.keys()))
@@ -137,34 +130,30 @@ with tab1:
         km = st.number_input("Odometer Counter (KM)", min_value=0, max_value=500000, value=60000, step=5000)
         fuel_type = st.radio("Fuel Type Array Selector", ["Petrol", "Diesel", "CNG", "Electric/EV"], horizontal=True)
         listed_price = st.number_input("Asking Market Price (₹)", min_value=0, value=550000, step=25000)
-        
         st.divider()
         st.markdown("### 📸 Live Image Verification Frame")
-        st.image(indian_car_db[brand]["image_url"], caption=f"Neural Render Node: {brand} Matrix Specifications", use_column_width=True)
+        st.image(indian_car_db[brand]["image_url"], caption=f"Neural Render Node: {brand} Specifications", use_column_width=True)
 
-    # Valuation Calculations
     car_age = max(1, 2026 - year)
     base_val = indian_car_db[brand]["base_price"]
     if selected_model in ["Creta", "Harrier", "Scorpio-N", "XUV700", "Innova Hycross", "Fortuner", "X5"]:
         base_val *= 1.5  
-        
     estimated_fair_price = base_val * ((0.87) ** car_age) - (km * 1.9)
     if fuel_type == "Diesel": estimated_fair_price *= 1.05
     elif fuel_type == "Electric/EV": estimated_fair_price *= 0.88  
     estimated_fair_price = max(base_val * 0.12, estimated_fair_price)
 
-    # Logic Red Flags
     trust_score = 100
     red_flags = []
     if listed_price < (estimated_fair_price * 0.70):
         trust_score -= 40
-        red_flags.append("🚨 **Critical Price Anomaly:** Price is suspiciously low. High risk of structural damage or online financial fraud.")
+        red_flags.append("🚨 **Critical Price Anomaly:** Price is suspiciously low. High risk of structural damage.")
     if km < 9000 and car_age > 3:
         trust_score -= 30
-        red_flags.append("🚨 **Odometer Rollback Warning:** Extremely low mileage for a vehicle of this age. High probability of cluster tampering.")
+        red_flags.append("🚨 **Odometer Rollback Warning:** Extremely low mileage for a vehicle of this age.")
     if km >= 85000:
         trust_score -= 15
-        red_flags.append("⚠️ **Imminent Wear Lifecycle:** Vehicle crossed major mechanical thresholds. Major service overhaul needed immediately.")
+        red_flags.append("⚠️ **Imminent Wear Lifecycle:** Vehicle crossed major mechanical thresholds.")
 
     with col_display:
         st.markdown("### 📑 Factory Complete Diagnostics Sheet")
@@ -180,8 +169,16 @@ with tab1:
             <b>🎨 Available Factory Shades:</b> {', '.join(indian_car_db[brand]['colors'])}
         </div>
         """, unsafe_allow_html=True)
-            
         st.divider()
         st.markdown("### 📊 Live Forensic Diagnostics Panel")
-        
         if trust_score >= 80:
+            st.success(f"🛡️ Car Trust Score: {trust_score}% | VERIFIED SECURE PROFILE")
+        elif trust_score >= 50:
+            st.warning(f"⚠️ Car Trust Score: {trust_score}% | MODERATE SYSTEM RISK")
+        else:
+            st.error(f"❌ Car Trust Score: {trust_score}% | FRAUD INTENT DETECTED")
+        st.progress(trust_score / 100)
+        metric_col1, metric_col2 = st.columns(2)
+        with metric_col1:
+            st.metric("Estimated Target Fair Value", f"₹{estimated_fair_price:,.0f}")
+        with metric_col2:
