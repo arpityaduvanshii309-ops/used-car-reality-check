@@ -64,8 +64,9 @@ if os.path.exists("models/car_price_model.pkl") and os.path.exists("models/metri
         "fuel": fuel, "transmission": transmission, "owner": owner, "city": city
     }])
 
+    # FIXED: Extracting single data value float array scalar securely using [0]
     raw_pred = pipeline.predict(input_data)
-    predicted_price = float(raw_pred)
+    predicted_price = float(raw_pred[0])
     predicted_price = max(50000, predicted_price)
 
     with col_out:
