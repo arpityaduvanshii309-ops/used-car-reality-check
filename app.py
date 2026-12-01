@@ -132,7 +132,7 @@ with tab1:
         listed_price = st.number_input("Asking Market Price (₹)", min_value=0, value=550000, step=25000)
         st.divider()
         st.markdown("### 📸 Live Image Verification Frame")
-        st.image(indian_car_db[brand]["image_url"], caption=f"Neural Render Node: {brand} Specifications", use_column_width=True)
+        st.image(indian_car_db[brand]["image_url"], caption="Neural Render Node: Brand Specifications", use_column_width=True)
 
     car_age = max(1, 2026 - year)
     base_val = indian_car_db[brand]["base_price"]
