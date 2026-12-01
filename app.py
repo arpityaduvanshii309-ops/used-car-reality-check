@@ -12,7 +12,6 @@ st.markdown("""
         background: radial-gradient(circle at center, #0f172a 0%, #020617 100%) !important;
         background-image: linear-gradient(rgba(59, 130, 246, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 130, 246, 0.05) 1px, transparent 1px) !important;
         background-size: 40px 40px !important;
-        transform-style: preserve-3d;
     }
     /* Neon Glassmorphic Cards for Live Judges Presentation */
     div[data-testid="stMetric"] {
@@ -28,6 +27,8 @@ st.markdown("""
         border-radius: 8px;
         padding: 22px;
         color: #e2e8f0;
+        font-family: sans-serif;
+        line-height: 1.6;
     }
     .logo-container {
         text-align: center;
@@ -55,7 +56,7 @@ indian_car_db = {
         "fuel_tank": "37 - 45 Liters Capacity",
         "tyre_type": "15/16-inch Low Resistance Radial Tubeless Steel",
         "safety_rating": "3-Star Global NCAP Integrity Scale",
-        "colors": ["Pearl Arctic White", "Nexa Blue Array", "Opulent Red Core"],
+        "colors": "Pearl Arctic White, Nexa Blue Array, Opulent Red Core",
         "logo_url": "https://icons8.com",
         "image_url": "https://unsplash.com",
         "base_price": 650000
@@ -69,7 +70,7 @@ indian_car_db = {
         "fuel_tank": "37 - 50 Liters Engineered Tank",
         "tyre_type": "16/17-inch Premium High-Grip Silica Radial Compound",
         "safety_rating": "3-Star Global NCAP Standard Profile",
-        "colors": ["Atlas Polar White", "Abyss Midnight Black", "Fiery Metallic Red"],
+        "colors": "Atlas Polar White, Abyss Midnight Black, Fiery Metallic Red",
         "logo_url": "https://icons8.com",
         "image_url": "https://unsplash.com",
         "base_price": 800000
@@ -83,7 +84,7 @@ indian_car_db = {
         "fuel_tank": "44 - 50 Liters Safety Block",
         "tyre_type": "16/18-inch Wide Aspect Tough Terrain Wall Tubeless",
         "safety_rating": "5-Star Global NCAP Matrix (🏆 Structural Safety Leader)",
-        "colors": ["Stardust Ash Grey", "Oberon Midnight Black (Dark Edition)"],
+        "colors": "Stardust Ash Grey, Oberon Midnight Black (Dark Edition)",
         "logo_url": "https://icons8.com",
         "image_url": "https://unsplash.com",
         "base_price": 750000
@@ -97,7 +98,7 @@ indian_car_db = {
         "fuel_tank": "57 - 60 Liters Extended Bounds",
         "tyre_type": "17/18-inch Heavy Duty Thick Wall All-Terrain (A/T) Radial",
         "safety_rating": "5-Star Global NCAP Structural Certification",
-        "colors": ["Napoli Carbon Black", "Red Rage Active", "Deep Forest Green"],
+        "colors": "Napoli Carbon Black, Red Rage Active, Deep Forest Green",
         "logo_url": "https://icons8.com",
         "image_url": "https://unsplash.com",
         "base_price": 1100000
@@ -111,7 +112,7 @@ indian_car_db = {
         "fuel_tank": "52 - 80 Liters Utility Cell",
         "tyre_type": "16/18-inch High-Mileage Highway Terrain (H/T) Extended Radial",
         "safety_rating": "5-Star ASEAN NCAP Toughness Evaluation Index",
-        "colors": ["Super Crystal White", "Attitude Black Mica", "Avant-Garde Bronze"],
+        "colors": "Super Crystal White, Attitude Black Mica, Avant-Garde Bronze",
         "logo_url": "https://icons8.com",
         "image_url": "https://unsplash.com",
         "base_price": 1400000
@@ -125,7 +126,7 @@ indian_car_db = {
         "fuel_tank": "59 - 83 Liters High Pressure Cell",
         "tyre_type": "18/19-inch Low-Profile High-Performance Run-Flat Tyres (RFT)",
         "safety_rating": "5-Star Euro NCAP Maximum Structural Protocol",
-        "colors": ["Alpine Mineral White", "Black Sapphire Metallic", "Phytonic Blue"],
+        "colors": "Alpine Mineral White, Black Sapphire Metallic, Phytonic Blue",
         "logo_url": "https://icons8.com",
         "image_url": "https://unsplash.com",
         "base_price": 5500000
@@ -138,8 +139,8 @@ with tab1:
         st.markdown("### 🛠️ Telemetry Spec Configurations")
         brand = st.selectbox("Select Car Brand", list(indian_car_db.keys()))
         
-        # Real-time Metallic Logo Display Node Layer
-        st.markdown(f"<div class='logo-container'><img src='{indian_car_db[brand]['logo_url']}' standard-width='100px'></div>", unsafe_allow_html=True)
+        # Real-time Metallic Logo Display Layout
+        st.markdown(f"<div class='logo-container'><img src='{indian_car_db[brand]['logo_url']}' width='100px'></div>", unsafe_allow_html=True)
         
         selected_model = st.selectbox("Select Specific Model", indian_car_db[brand]["models"])
         year = st.slider("Model Year Range", 2010, 2026, 2019)
@@ -173,9 +174,9 @@ with tab1:
 
     with col_display:
         st.markdown("### 📑 Factory Complete Diagnostics Sheet")
-        st.markdown(f"""
-        <div class='specs-box'>
-            <b>📂 Body Architecture Profile:</b> {indian_car_db[brand]['body_type']}<br>
-            <b>⚙️ Engine Capacity Blocks:</b> {indian_car_db[brand]['engine_cc']}<br>
-            <b>🕹️ Transmission Selector:</b> {indian_car_db[brand]['transmission']}<br>
-            <b>⛽ Dynamic Fuel Mileage Scale:</b> {indian_car_db[brand]['mileage']}<br>
+        
+        # Safe HTML block without string parsing conflicts
+        html_specs = "<div class='specs-box'>"
+        html_specs += "<b>📂 Body Architecture Profile:</b> " + str(indian_car_db[brand]['body_type']) + "<br>"
+        html_specs += "<b>⚙️ Engine Capacity Blocks:</b> " + str(indian_car_db[brand]['engine_cc']) + "<br>"
+        html_specs += "<b>🕹️ Transmission Selector:</b> " + str(indian_car_db[brand]['transmission']) + "<br>"
