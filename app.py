@@ -1,4 +1,5 @@
 import os
+import random
 import joblib
 import numpy as np
 import pandas as pd
@@ -10,180 +11,93 @@ from sklearn.pipeline import Pipeline
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, r2_score
 
-os.makedirs("models", exist_ok=True)
-os.makedirs("data", exist_ok=True)
-
+random.seed(42)
 np.random.seed(42)
 
-# Demo vehicle database
-vehicles = {
-    "Maruti": {
-        "Swift": 750000,
-        "Baleno": 850000,
-        "Brezza": 1100000,
-        "Ertiga": 1200000
-    },
-    "Hyundai": {
-        "i20": 950000,
-        "Venue": 1100000,
-        "Creta": 1600000,
-        "Verna": 1500000
-    },
-    "Tata": {
-        "Tiago": 700000,
-        "Altroz": 850000,
-        "Nexon": 1300000,
-        "Harrier": 2000000
-    },
-    "Mahindra": {
-        "Thar": 1700000,
-        "Scorpio-N": 1900000,
-        "XUV700": 2200000,
-        "Bolero": 1100000
-    },
-    "Toyota": {
-        "Glanza": 850000,
-        "Innova Hycross": 2400000,
-        "Fortuner": 4500000
-    }
+os.makedirs("data", exist_ok=True)
+os.makedirs("models", exist_ok=True)
+
+CURRENT_YEAR = 2026
+
+CARS = {
+    "Maruti": {"Swift": 750000, "Baleno": 900000, "Brezza": 1200000, "Ertiga": 1300000},
+    "Hyundai": {"i20": 950000, "Venue": 1200000, "Creta": 1700000, "Verna": 1600000},
+    "Tata": {"Tiago": 700000, "Altroz": 900000, "Nexon": 1300000, "Harrier": 2200000},
+    "Mahindra": {"Thar": 1800000, "Scorpio-N": 2000000, "XUV700": 2400000, "Bolero": 1100000},
+    "Toyota": {"Glanza": 850000, "Innova Hycross": 2500000, "Fortuner": 4500000}
 }
 
-fuels = ["Petrol", "Diesel", "CNG", "Electric"]
-transmissions = ["Manual", "Automatic"]
-owners = ["First", "Second", "Third"]
-cities = ["Delhi", "Mumbai", "Lucknow", "Chandigarh", "Bangalore"]
+FUEL_TYPES = ["Petrol", "Diesel", "CNG", "Electric"]
+TRANSMISSIONS = ["Manual", "Automatic"]
+OWNERS = ["First", "Second", "Third"]
+CITIES = ["Delhi", "Mumbai", "Lucknow", "Chandigarh", "Bangalore"]
 
 rows = []
 
-# Generate demo training data
-for _ in range(4000):
+for _ in range(5000):
+    brand = random.choice(list(CARS.keys()))
+    model = random.choice(list(CARS[brand].keys()))
+    year = random.randint(2012, CURRENT_YEAR)
+    km = random.randint(5000, 200000)
+    fuel = random.choice(FUEL_TYPES)
+    transmission = random.choice(TRANSMISSIONS)
+    owner = random.choice(OWNERS)
+    city = random.choice(CITIES)
 
-    brand = np.random.choice(list(vehicles.keys()))
+    base_price = CARS[brand][model]
+    age = CURRENT_YEAR - year
+    depreciation = (0.88 ** age)
+    mileage_deduction = km * random.uniform(1.0, 2.0)
 
-    model = np.random.choice(list(vehicles[brand].keys()))
+    fuel_factor = {"Petrol": 1.0, "Diesel": 1.04, "CNG": 0.94, "Electric": 0.92}[fuel]
+    transmission_factor = 1.05 if transmission == "Automatic" else 1.0
+    owner_factor = {"First": 1.0, "Second": 0.91, "Third": 0.82}[owner]
+    noise = random.uniform(0.92, 1.08)
 
-    base_price = vehicles[brand][model]
+    selling_price = (base_price * depreciation * fuel_factor * transmission_factor * owner_factor * noise) - mileage_deduction
+    selling_price = max(50000, selling_price)
 
-    year = np.random.randint(2012, 2026)
+    rows.append({
+        "brand": brand, "model": model, "year": year, "km_driven": km,
+        "fuel": fuel, "transmission": transmission, "owner": owner, "city": city,
+        "selling_price": round(selling_price)
+    })
 
-    age = 2026 - year
-
-    km = np.random.randint(5000, 180000)
-
-    fuel = np.random.choice(fuels)
-
-    transmission = np.random.choice(transmissions)
-
-    owner = np.random.choice(owners)
-
-    city = np.random.choice(cities)
-
-    depreciation = 0.88 ** age
-
-    mileage_factor = max(0.65, 1 - (km / 250000))
-
-    owner_factor = {
-        "First": 1.0,
-        "Second": 0.92,
-        "Third": 0.84
-    }[owner]
-
-    fuel_factor = {
-        "Petrol": 1.0,
-        "Diesel": 1.05,
-        "CNG": 0.92,
-        "Electric": 0.95
-    }[fuel]
-
-    transmission_factor = {
-        "Manual": 1.0,
-        "Automatic": 1.04
-    }[transmission]
-
-    city_factor = {
-        "Delhi": 1.02,
-        "Mumbai": 1.03,
-        "Lucknow": 0.97,
-        "Chandigarh": 0.99,
-        "Bangalore": 1.02
-    }[city]
-
-    noise = np.random.uniform(0.90, 1.10)
-
-    price = (
-        base_price
-        * depreciation
-        * mileage_factor
-        * owner_factor
-        * fuel_factor
-        * transmission_factor
-        * city_factor
-        * noise
-    )
-
-    price = max(50000, price)
-
-    rows.append([
-        brand, model, year, km, fuel,
-        transmission, owner, city, round(price)
-    ])
-
-columns = [
-    "brand", "model", "year", "km_driven",
-    "fuel", "transmission", "owner", "city",
-    "selling_price"
-]
-
-df = pd.DataFrame(rows, columns=columns)
-
+df = pd.DataFrame(rows)
 df.to_csv("data/cars.csv", index=False)
 
-# Prepare ML features
-X = df.drop("selling_price", axis=1)
-y = df["selling_price"]
+FEATURES = ["brand", "model", "year", "km_driven", "fuel", "transmission", "owner", "city"]
+TARGET = "selling_price"
 
-categorical = [
-    "brand", "model", "fuel",
-    "transmission", "owner", "city"
-]
+X = df[FEATURES]
+y = df[TARGET]
 
-numerical = ["year", "km_driven"]
+categorical_features = ["brand", "model", "fuel", "transmission", "owner", "city"]
+numerical_features = ["year", "km_driven"]
 
-preprocessor = ColumnTransformer([
-    ("cat", OneHotEncoder(handle_unknown="ignore"), categorical),
-    ("num", "passthrough", numerical)
-])
+preprocessor = ColumnTransformer(
+    transformers=[
+        ("categorical", OneHotEncoder(handle_unknown="ignore"), categorical_features),
+        ("numerical", "passthrough", numerical_features)
+    ]
+)
 
 pipeline = Pipeline([
     ("preprocessor", preprocessor),
-    ("model", RandomForestRegressor(
-        n_estimators=150,
-        max_depth=18,
-        min_samples_leaf=2,
-        random_state=42,
-        n_jobs=-1
-    ))
+    ("regressor", RandomForestRegressor(n_estimators=150, max_depth=18, min_samples_leaf=2, random_state=42, n_jobs=-1))
 ])
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42
-)
-
-print("Training ML model...")
-
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.20, random_state=42)
 pipeline.fit(X_train, y_train)
 
 predictions = pipeline.predict(X_test)
-
 mae = mean_absolute_error(y_test, predictions)
 r2 = r2_score(y_test, predictions)
 
 joblib.dump(pipeline, "models/car_price_model.pkl")
+joblib.dump({
+    "MAE": float(mae), "R2": float(r2), "training_records": len(X_train),
+    "testing_records": len(X_test), "dataset_type": "Synthetic demonstration data"
+}, "models/metrics.pkl")
 
-print("\nMODEL TRAINING COMPLETE")
-print("----------------------")
-print(f"Training records: {len(X_train)}")
-print(f"Testing records: {len(X_test)}")
-print(f"MAE: Rs. {mae:,.0f}")
-print(f"R2 Score: {r2:.3f}")
-print("Model saved successfully!")
+print("MODEL TRAINED SUCCESSFULLY")
