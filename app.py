@@ -1,182 +1,189 @@
-import streamlit as st
-import time
+import os
+import joblib
+import numpy as np
+import pandas as pd
 
-# 1. Page Configuration & Forced Premium UI Framework
-st.set_page_config(page_title="Used-Car Reality Check AI", page_icon="🏎️", layout="wide")
+from sklearn.model_selection import train_test_split
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.pipeline import Pipeline
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error, r2_score
 
-# Custom Injector combining 3D background grid settings directly into the root app elements
-st.markdown("""
-    <style>
-    /* Global settings override to force a premium 3D neon matrix color code */
-    [data-testid="stAppViewContainer"], [data-testid="stHeader"], .main {
-        background: radial-gradient(circle at center, #0f172a 0%, #020617 100%) !important;
-        background-image: linear-gradient(rgba(59, 130, 246, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 130, 246, 0.05) 1px, transparent 1px) !important;
-        background-size: 40px 40px !important;
-    }
-    /* Neon Glassmorphic Cards for Live Judges Presentation */
-    div[data-testid="stMetric"] {
-        background: rgba(15, 23, 42, 0.8) !important;
-        border: 1px solid #4f46e5 !important;
-        box-shadow: 0 0 15px rgba(79, 70, 229, 0.35) !important;
-        padding: 20px !important;
-        border-radius: 12px !important;
-    }
-    .specs-box {
-        background: rgba(30, 41, 59, 0.85) !important;
-        border-left: 6px solid #6366f1 !important;
-        border-radius: 8px;
-        padding: 22px;
-        color: #e2e8f0;
-        font-family: sans-serif;
-        line-height: 1.6;
-    }
-    .logo-container {
-        text-align: center;
-        margin-bottom: 15px;
-    }
-    </style>
-""", unsafe_allow_html=True)
+os.makedirs("models", exist_ok=True)
+os.makedirs("data", exist_ok=True)
 
-# Main Banner UI Layout
-st.markdown("<h1 style='text-align: center; color: #3b82f6; font-size: 42px; text-shadow: 0 0 20px #3b82f6;'>🏎️ AUTOMATED VEHICLE REALITY INSPECTOR</h1>", unsafe_allow_html=True)
-st.markdown("<p style='text-align: center; color: #94a3b8; font-size: 16px;'>Live Forensic Telemetry Analysis & Neural Valuation Architecture</p>", unsafe_allow_html=True)
-st.divider()
+np.random.seed(42)
 
-# 2. Structural Partition Layout
-tab1, tab2 = st.tabs(["📊 Live Core Appraisal & Analytics", "🧠 ML Training Pipeline Core"])
-
-# Indian Comprehensive Database with explicit Real Brand Logos and Vehicle Matrix Links
-indian_car_db = {
-    "Maruti Suzuki": {
-        "models": ["Swift", "Baleno", "Brezza", "Ertiga"],
-        "body_type": "Hatchback / MPV Crossover Layout",
-        "engine_cc": "1197 cc - 1462 cc K-Series DualJet Engine",
-        "transmission": "5-Speed Manual Framework / AMT Control",
-        "mileage": "20.5 - 22.8 KM/L (Optimum Fuel Utility)",
-        "fuel_tank": "37 - 45 Liters Capacity",
-        "tyre_type": "15/16-inch Low Resistance Radial Tubeless Steel",
-        "safety_rating": "3-Star Global NCAP Integrity Scale",
-        "colors": "Pearl Arctic White, Nexa Blue Array, Opulent Red Core",
-        "logo_url": "https://icons8.com",
-        "image_url": "https://unsplash.com",
-        "base_price": 650000
+# Demo vehicle database
+vehicles = {
+    "Maruti": {
+        "Swift": 750000,
+        "Baleno": 850000,
+        "Brezza": 1100000,
+        "Ertiga": 1200000
     },
     "Hyundai": {
-        "models": ["i20", "Venue", "Creta", "Verna"],
-        "body_type": "Aero Aerodynamic Sedan / Urban Compact SUV",
-        "engine_cc": "1197 cc Kappa Engine / 1493 cc CRDi Diesel Turbo",
-        "transmission": "6-Speed Manual Matrix / Smart IVT / 7-Speed DCT",
-        "mileage": "17.4 - 21.2 KM/L High Output",
-        "fuel_tank": "37 - 50 Liters Engineered Tank",
-        "tyre_type": "16/17-inch Premium High-Grip Silica Radial Compound",
-        "safety_rating": "3-Star Global NCAP Standard Profile",
-        "colors": "Atlas Polar White, Abyss Midnight Black, Fiery Metallic Red",
-        "logo_url": "https://icons8.com",
-        "image_url": "https://unsplash.com",
-        "base_price": 800000
+        "i20": 950000,
+        "Venue": 1100000,
+        "Creta": 1600000,
+        "Verna": 1500000
     },
     "Tata": {
-        "models": ["Tiago", "Altroz", "Nexon", "Harrier"],
-        "body_type": "Reinforced High-Strength Hatchback / Heavy Premium SUV",
-        "engine_cc": "1199 cc Revotron Petrol / 1956 cc Kryotec Turbo Diesel",
-        "transmission": "6-Speed Synchronized Manual / DCA Shift",
-        "mileage": "16.8 - 19.2 KM/L Heavy Shell Variant",
-        "fuel_tank": "44 - 50 Liters Safety Block",
-        "tyre_type": "16/18-inch Wide Aspect Tough Terrain Wall Tubeless",
-        "safety_rating": "5-Star Global NCAP Matrix (🏆 Structural Safety Leader)",
-        "colors": "Stardust Ash Grey, Oberon Midnight Black (Dark Edition)",
-        "logo_url": "https://icons8.com",
-        "image_url": "https://unsplash.com",
-        "base_price": 750000
+        "Tiago": 700000,
+        "Altroz": 850000,
+        "Nexon": 1300000,
+        "Harrier": 2000000
     },
     "Mahindra": {
-        "models": ["Thar", "Scorpio-N", "XUV700", "Bolero"],
-        "body_type": "Ladder-Frame Rugged SUV / Hardcore 4x4 Mechanical Module",
-        "engine_cc": "1997 cc mStallion Petrol Turbo / 2184 cc mHawk Heavy Diesel",
-        "transmission": "6-Speed Heavy Duty Manual / Torque Converter Automatic",
-        "mileage": "12.4 - 16.2 KM/L High Torque Performance",
-        "fuel_tank": "57 - 60 Liters Extended Bounds",
-        "tyre_type": "17/18-inch Heavy Duty Thick Wall All-Terrain (A/T) Radial",
-        "safety_rating": "5-Star Global NCAP Structural Certification",
-        "colors": "Napoli Carbon Black, Red Rage Active, Deep Forest Green",
-        "logo_url": "https://icons8.com",
-        "image_url": "https://unsplash.com",
-        "base_price": 1100000
+        "Thar": 1700000,
+        "Scorpio-N": 1900000,
+        "XUV700": 2200000,
+        "Bolero": 1100000
     },
     "Toyota": {
-        "models": ["Glanza", "Innova Hycross", "Fortuner"],
-        "body_type": "Premium Utility Crossover / Hybrid Luxury MPV / D2-Segment SUV",
-        "engine_cc": "1987 cc TNGA Self-Charging Hybrid / 2755 cc D-4D Turbo Diesel",
-        "transmission": "Intelligent e-CVT Framework / 6-Speed Sequential Automatic",
-        "mileage": "14.2 - 23.2 KM/L (Hycross Hybrid Peak Thermal Efficiency)",
-        "fuel_tank": "52 - 80 Liters Utility Cell",
-        "tyre_type": "16/18-inch High-Mileage Highway Terrain (H/T) Extended Radial",
-        "safety_rating": "5-Star ASEAN NCAP Toughness Evaluation Index",
-        "colors": "Super Crystal White, Attitude Black Mica, Avant-Garde Bronze",
-        "logo_url": "https://icons8.com",
-        "image_url": "https://unsplash.com",
-        "base_price": 1400000
-    },
-    "BMW (Luxury Segment)": {
-        "models": ["3 Series", "5 Series", "X1", "X5"],
-        "body_type": "Monocoque Executive Sedan / Active Sports Activity Vehicle (SAV)",
-        "engine_cc": "1998 cc TwinPower Turbo / 2998 cc TwinScroll Inline-6 Engine",
-        "transmission": "8-Speed Steptronic Sport Automatic Electronic Selector",
-        "mileage": "11.2 - 16.3 KM/L Performance Tuning",
-        "fuel_tank": "59 - 83 Liters High Pressure Cell",
-        "tyre_type": "18/19-inch Low-Profile High-Performance Run-Flat Tyres (RFT)",
-        "safety_rating": "5-Star Euro NCAP Maximum Structural Protocol",
-        "colors": "Alpine Mineral White, Black Sapphire Metallic, Phytonic Blue",
-        "logo_url": "https://icons8.com",
-        "image_url": "https://unsplash.com",
-        "base_price": 5500000
+        "Glanza": 850000,
+        "Innova Hycross": 2400000,
+        "Fortuner": 4500000
     }
 }
 
-with tab1:
-    col_input, col_display = st.columns([1, 1.4], gap="medium")
-    with col_input:
-        st.markdown("### 🛠️ Telemetry Spec Configurations")
-        brand = st.selectbox("Select Car Brand", list(indian_car_db.keys()))
-        
-        # Real-time Metallic Logo Display Layout
-        st.markdown(f"<div class='logo-container'><img src='{indian_car_db[brand]['logo_url']}' width='100px'></div>", unsafe_allow_html=True)
-        
-        selected_model = st.selectbox("Select Specific Model", indian_car_db[brand]["models"])
-        year = st.slider("Model Year Range", 2010, 2026, 2019)
-        km = st.number_input("Odometer Counter (KM)", min_value=0, max_value=500000, value=60000, step=5000)
-        fuel_type = st.radio("Fuel Type Array Selector", ["Petrol", "Diesel", "CNG", "Electric/EV"], horizontal=True)
-        listed_price = st.number_input("Asking Market Price (₹)", min_value=0, value=550000, step=25000)
-        st.divider()
-        st.markdown("### 📸 Live Image Verification Frame")
-        st.image(indian_car_db[brand]["image_url"], caption="Neural Render Node: Brand Specifications", use_column_width=True)
+fuels = ["Petrol", "Diesel", "CNG", "Electric"]
+transmissions = ["Manual", "Automatic"]
+owners = ["First", "Second", "Third"]
+cities = ["Delhi", "Mumbai", "Lucknow", "Chandigarh", "Bangalore"]
 
-    car_age = max(1, 2026 - year)
-    base_val = indian_car_db[brand]["base_price"]
-    if selected_model in ["Creta", "Harrier", "Scorpio-N", "XUV700", "Innova Hycross", "Fortuner", "X5"]:
-        base_val *= 1.5  
-    estimated_fair_price = base_val * ((0.87) ** car_age) - (km * 1.9)
-    if fuel_type == "Diesel": estimated_fair_price *= 1.05
-    elif fuel_type == "Electric/EV": estimated_fair_price *= 0.88  
-    estimated_fair_price = max(base_val * 0.12, estimated_fair_price)
+rows = []
 
-    trust_score = 100
-    red_flags = []
-    if listed_price < (estimated_fair_price * 0.70):
-        trust_score -= 40
-        red_flags.append("🚨 **Critical Price Anomaly:** Price is suspiciously low. High risk of structural damage.")
-    if km < 9000 and car_age > 3:
-        trust_score -= 30
-        red_flags.append("🚨 **Odometer Rollback Warning:** Extremely low mileage for a vehicle of this age.")
-    if km >= 85000:
-        trust_score -= 15
-        red_flags.append("⚠️ **Imminent Wear Lifecycle:** Vehicle crossed major mechanical thresholds.")
+# Generate demo training data
+for _ in range(4000):
 
-    with col_display:
-        st.markdown("### 📑 Factory Complete Diagnostics Sheet")
-        
-        # Safe HTML block without string parsing conflicts
-        html_specs = "<div class='specs-box'>"
-        html_specs += "<b>📂 Body Architecture Profile:</b> " + str(indian_car_db[brand]['body_type']) + "<br>"
-        html_specs += "<b>⚙️ Engine Capacity Blocks:</b> " + str(indian_car_db[brand]['engine_cc']) + "<br>"
-        html_specs += "<b>🕹️ Transmission Selector:</b> " + str(indian_car_db[brand]['transmission']) + "<br>"
+    brand = np.random.choice(list(vehicles.keys()))
+
+    model = np.random.choice(list(vehicles[brand].keys()))
+
+    base_price = vehicles[brand][model]
+
+    year = np.random.randint(2012, 2026)
+
+    age = 2026 - year
+
+    km = np.random.randint(5000, 180000)
+
+    fuel = np.random.choice(fuels)
+
+    transmission = np.random.choice(transmissions)
+
+    owner = np.random.choice(owners)
+
+    city = np.random.choice(cities)
+
+    depreciation = 0.88 ** age
+
+    mileage_factor = max(0.65, 1 - (km / 250000))
+
+    owner_factor = {
+        "First": 1.0,
+        "Second": 0.92,
+        "Third": 0.84
+    }[owner]
+
+    fuel_factor = {
+        "Petrol": 1.0,
+        "Diesel": 1.05,
+        "CNG": 0.92,
+        "Electric": 0.95
+    }[fuel]
+
+    transmission_factor = {
+        "Manual": 1.0,
+        "Automatic": 1.04
+    }[transmission]
+
+    city_factor = {
+        "Delhi": 1.02,
+        "Mumbai": 1.03,
+        "Lucknow": 0.97,
+        "Chandigarh": 0.99,
+        "Bangalore": 1.02
+    }[city]
+
+    noise = np.random.uniform(0.90, 1.10)
+
+    price = (
+        base_price
+        * depreciation
+        * mileage_factor
+        * owner_factor
+        * fuel_factor
+        * transmission_factor
+        * city_factor
+        * noise
+    )
+
+    price = max(50000, price)
+
+    rows.append([
+        brand, model, year, km, fuel,
+        transmission, owner, city, round(price)
+    ])
+
+columns = [
+    "brand", "model", "year", "km_driven",
+    "fuel", "transmission", "owner", "city",
+    "selling_price"
+]
+
+df = pd.DataFrame(rows, columns=columns)
+
+df.to_csv("data/cars.csv", index=False)
+
+# Prepare ML features
+X = df.drop("selling_price", axis=1)
+y = df["selling_price"]
+
+categorical = [
+    "brand", "model", "fuel",
+    "transmission", "owner", "city"
+]
+
+numerical = ["year", "km_driven"]
+
+preprocessor = ColumnTransformer([
+    ("cat", OneHotEncoder(handle_unknown="ignore"), categorical),
+    ("num", "passthrough", numerical)
+])
+
+pipeline = Pipeline([
+    ("preprocessor", preprocessor),
+    ("model", RandomForestRegressor(
+        n_estimators=150,
+        max_depth=18,
+        min_samples_leaf=2,
+        random_state=42,
+        n_jobs=-1
+    ))
+])
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+print("Training ML model...")
+
+pipeline.fit(X_train, y_train)
+
+predictions = pipeline.predict(X_test)
+
+mae = mean_absolute_error(y_test, predictions)
+r2 = r2_score(y_test, predictions)
+
+joblib.dump(pipeline, "models/car_price_model.pkl")
+
+print("\nMODEL TRAINING COMPLETE")
+print("----------------------")
+print(f"Training records: {len(X_train)}")
+print(f"Testing records: {len(X_test)}")
+print(f"MAE: Rs. {mae:,.0f}")
+print(f"R2 Score: {r2:.3f}")
+print("Model saved successfully!")
