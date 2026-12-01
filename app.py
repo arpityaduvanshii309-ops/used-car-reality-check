@@ -1,103 +1,95 @@
-import os
-import random
-import joblib
-import numpy as np
+import streamlit as st
 import pandas as pd
+import joblib
+import os
+import time
 
-from sklearn.model_selection import train_test_split
-from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import OneHotEncoder
-from sklearn.pipeline import Pipeline
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.metrics import mean_absolute_error, r2_score
+st.set_page_config(page_title="CarSure AI Engine", page_icon="🏎️", layout="wide")
 
-random.seed(42)
-np.random.seed(42)
+# Force-retrain the model on first launch if files do not exist
+if not os.path.exists("models/car_price_model.pkl"):
+    with st.spinner("Initializing neural training array indices... Please wait."):
+        import train_model
+        time.sleep(1)
 
-os.makedirs("data", exist_ok=True)
-os.makedirs("models", exist_ok=True)
-
-CURRENT_YEAR = 2026
-
-CARS = {
-    "Maruti": {"Swift": 750000, "Baleno": 900000, "Brezza": 1200000, "Ertiga": 1300000},
-    "Hyundai": {"i20": 950000, "Venue": 1200000, "Creta": 1700000, "Verna": 1600000},
-    "Tata": {"Tiago": 700000, "Altroz": 900000, "Nexon": 1300000, "Harrier": 2200000},
-    "Mahindra": {"Thar": 1800000, "Scorpio-N": 2000000, "XUV700": 2400000, "Bolero": 1100000},
-    "Toyota": {"Glanza": 850000, "Innova Hycross": 2500000, "Fortuner": 4500000}
+# Custom High-End Styling Overrides
+st.markdown("""
+<style>
+[data-testid="stAppViewContainer"], [data-testid="stHeader"], .main {
+    background: radial-gradient(circle at center, #0b0f24 0%, #03040e 100%) !important;
 }
+div[data-testid="stMetric"] {
+    background: rgba(15, 23, 42, 0.8) !important;
+    border: 1px solid #4f46e5 !important;
+    box-shadow: 0 0 15px rgba(79, 70, 229, 0.35) !important;
+    padding: 20px !important;
+    border-radius: 12px !important;
+}
+</style>
+""", unsafe_allow_html=True)
 
-FUEL_TYPES = ["Petrol", "Diesel", "CNG", "Electric"]
-TRANSMISSIONS = ["Manual", "Automatic"]
-OWNERS = ["First", "Second", "Third"]
-CITIES = ["Delhi", "Mumbai", "Lucknow", "Chandigarh", "Bangalore"]
+st.markdown("<h1 style='text-align: center; color: #4F46E5;'>🏎️ CARSURE AI - FORENSIC HUB</h1>", unsafe_allow_html=True)
+st.markdown("<p style='text-align: center; color: #94a3b8;'>Live Random Forest Inference Regression Engine</p>", unsafe_allow_html=True)
+st.divider()
 
-rows = []
+if os.path.exists("models/car_price_model.pkl") and os.path.exists("models/metrics.pkl"):
+    pipeline = joblib.load("models/car_price_model.pkl")
+    metrics = joblib.load("models/metrics.pkl")
 
-for _ in range(5000):
-    brand = random.choice(list(CARS.keys()))
-    model = random.choice(list(CARS[brand].keys()))
-    year = random.randint(2012, CURRENT_YEAR)
-    km = random.randint(5000, 200000)
-    fuel = random.choice(FUEL_TYPES)
-    transmission = random.choice(TRANSMISSIONS)
-    owner = random.choice(OWNERS)
-    city = random.choice(CITIES)
+    col_in, col_out = st.columns([1, 1.4], gap="medium")
 
-    base_price = CARS[brand][model]
-    age = CURRENT_YEAR - year
-    depreciation = (0.88 ** age)
-    mileage_deduction = km * random.uniform(1.0, 2.0)
+    with col_in:
+        st.markdown("### 🛠️ Parametric Spec Tensors")
+        brand = st.selectbox("Brand Name Matrix", ["Maruti", "Hyundai", "Tata", "Mahindra", "Toyota"])
+        
+        models_map = {
+            "Maruti": ["Swift", "Baleno", "Brezza", "Ertiga"],
+            "Hyundai": ["i20", "Venue", "Creta", "Verna"],
+            "Tata": ["Tiago", "Altroz", "Nexon", "Harrier"],
+            "Mahindra": ["Thar", "Scorpio-N", "XUV700", "Bolero"],
+            "Toyota": ["Glanza", "Innova Hycross", "Fortuner"]
+        }
+        
+        selected_model = st.selectbox("Variant Target", models_map[brand])
+        year = st.slider("Manufacturing Year Delta", 2012, 2026, 2020)
+        km = st.number_input("Odometer Tracker (Total KM)", min_value=0, max_value=300000, value=50000)
+        fuel = st.radio("Fuel Cell Layout", ["Petrol", "Diesel", "CNG", "Electric"], horizontal=True)
+        transmission = st.radio("Gear Transmission Framework", ["Manual", "Automatic"], horizontal=True)
+        owner = st.selectbox("Ownership Node Scale", ["First", "Second", "Third"])
+        city = st.selectbox("Target Regional Metro Location", ["Delhi", "Mumbai", "Lucknow", "Chandigarh", "Bangalore"])
+        listed_price = st.number_input("Seller Asking Counter (₹)", min_value=0, value=600000)
 
-    fuel_factor = {"Petrol": 1.0, "Diesel": 1.04, "CNG": 0.94, "Electric": 0.92}[fuel]
-    transmission_factor = 1.05 if transmission == "Automatic" else 1.0
-    owner_factor = {"First": 1.0, "Second": 0.91, "Third": 0.82}[owner]
-    noise = random.uniform(0.92, 1.08)
+    input_data = pd.DataFrame([{
+        "brand": brand, "model": selected_model, "year": year, "km_driven": km,
+        "fuel": fuel, "transmission": transmission, "owner": owner, "city": city
+    }])
 
-    selling_price = (base_price * depreciation * fuel_factor * transmission_factor * owner_factor * noise) - mileage_deduction
-    selling_price = max(50000, selling_price)
+    predicted_price = float(pipeline.predict(input_data))
+    predicted_price = max(50000, predicted_price)
 
-    rows.append({
-        "brand": brand, "model": model, "year": year, "km_driven": km,
-        "fuel": fuel, "transmission": transmission, "owner": owner, "city": city,
-        "selling_price": round(selling_price)
-    })
-
-df = pd.DataFrame(rows)
-df.to_csv("data/cars.csv", index=False)
-
-FEATURES = ["brand", "model", "year", "km_driven", "fuel", "transmission", "owner", "city"]
-TARGET = "selling_price"
-
-X = df[FEATURES]
-y = df[TARGET]
-
-categorical_features = ["brand", "model", "fuel", "transmission", "owner", "city"]
-numerical_features = ["year", "km_driven"]
-
-preprocessor = ColumnTransformer(
-    transformers=[
-        ("categorical", OneHotEncoder(handle_unknown="ignore"), categorical_features),
-        ("numerical", "passthrough", numerical_features)
-    ]
-)
-
-pipeline = Pipeline([
-    ("preprocessor", preprocessor),
-    ("regressor", RandomForestRegressor(n_estimators=150, max_depth=18, min_samples_leaf=2, random_state=42, n_jobs=-1))
-])
-
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.20, random_state=42)
-pipeline.fit(X_train, y_train)
-
-predictions = pipeline.predict(X_test)
-mae = mean_absolute_error(y_test, predictions)
-r2 = r2_score(y_test, predictions)
-
-joblib.dump(pipeline, "models/car_price_model.pkl")
-joblib.dump({
-    "MAE": float(mae), "R2": float(r2), "training_records": len(X_train),
-    "testing_records": len(X_test), "dataset_type": "Synthetic demonstration data"
-}, "models/metrics.pkl")
-
-print("MODEL TRAINED SUCCESSFULLY")
+    with col_out:
+        st.markdown("### 📊 Live Analytics Matrix")
+        m_col1, m_col2 = st.columns(2)
+        m_col1.metric("Predicted Core AI Value", f"₹{predicted_price:,.0f}")
+        
+        age = 2026 - year
+        projected_maintenance = 10000 + (age * 3000) + (km * 0.12)
+        m_col2.metric("Neural Maintenance Overhead", f"₹{projected_maintenance:,.0f}/yr")
+        
+        st.divider()
+        st.markdown("### 🚨 Forensic Scam Discrepancy Matrix")
+        if listed_price < (predicted_price * 0.72):
+            st.error("🚨 **Critical Value Drop Variant:** Price layout is lower than statistical target boundaries. Potential structural frame alignment damage.")
+        if km < 8000 and age > 3:
+            st.warning("🚨 **Odometer Counter Discrepancy:** Implausible total mileage relative to age matrix thresholds. High rollback probability.")
+        if km >= 90000:
+            st.info("⚠️ **High Strain Wear Phase:** Cross-benchmarks met. High financial overhead expected for manual chassis components update.")
+            
+        st.divider()
+        st.markdown("### 🧠 Backend Validation Metrics Matrix")
+        st.write(f"📂 **Model Family:** Random Forest Regressor")
+        st.write(f"📈 **R² Pipeline System Accuracy Score:** `{metrics['R2']:.4f}`")
+        st.write(f"📉 **Mean Absolute Error Vector (MAE):** `₹{metrics['MAE']:,.2f}`")
+        st.write(f"🔢 **Data Array Slices Trained:** `{metrics['training_records']:,} rows`")
+else:
+    st.info("🔄 Setup arrays initializing on cloud node. Please refresh this page link in 10 seconds.")
